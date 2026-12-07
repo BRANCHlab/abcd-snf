@@ -30,6 +30,7 @@ fig_path        <- path_maker(here(paste0("local-data/abcd/results/figures")))
 sub_path        <- path_maker(here(paste0("local-data/abcd/subjects")))
 
 mtbi_ns_der_subs <- readRDS(sub_path("2025_09_11_mtbi_der_no_sibs_subs.rds"))
+
 mtbi_ns_val_subs <- readRDS(sub_path("2025_09_11_mtbi_val_no_sibs_subs.rds"))
 
 mtbi_ns_subs     <- readRDS(sub_path("2025_09_11_mtbi_no_sibs_subs.rds"))
@@ -1869,6 +1870,7 @@ all_light_plots <- lapply(
         all_light_plots[[x]][[3]]
     }
 )
+
 names(all_light_plots) <- light_fts
 axis_fs <- 14
 all_light_plots$"sex" <- all_light_plots$"sex" + labs(fill = "Sex", y = "%") + theme(axis.title.y = ggplot2::element_text(size = axis_fs, angle = 90), legend.position = "left")
@@ -1880,6 +1882,31 @@ all_light_plots$"race" <- all_light_plots$"race" + labs(fill = "Race", y = "%") 
 all_light_plots$"weekday_screentime" <- all_light_plots$"weekday_screentime" + labs(y = "Weekday\nScreentime\n(hours)") + theme(axis.title.y = ggplot2::element_text(angle = 90, size = axis_fs))
 all_light_plots$"cbcl_aggressive" <- all_light_plots$"cbcl_aggressive" + labs(y = "CBCL\nAggressive") + theme(axis.title.y = ggplot2::element_text(angle = 90, size = axis_fs))
 all_light_plots$"sds_sleep" <- all_light_plots$"sds_sleep" + labs(y = "Total Sleeping\nProblems") + theme(axis.title.y = ggplot2::element_text(angle = 90, size = axis_fs), legend.position = "none")
+
+all_light_plots <- lapply(all_light_plots, function(p) {
+  p + theme(
+    palette.fill.discrete = scales::pal_hue(),
+    palette.colour.discrete = scales::pal_hue()
+  )
+})
+
+all_light_plots[[4]]
+
+all_light_plots |>
+    wrap_plots()
+
+legend_plot <- ggplot(data.frame(x = 1, y = 1, lab = "Mean"),
+                      aes(x, y, shape = lab)) +
+    geom_point(colour = "black", size = 3) +
+    scale_shape_manual(name = NULL, values = 16) +
+    coord_cartesian(xlim = c(10, 11), ylim = c(10, 11)) +  # point is off-screen
+    theme_void(base_size = 14) +
+    theme(legend.position = "inside",
+          legend.position.inside = c(0.5, 0.5))
+legend_plot
+
+wrap_plots(c(all_light_plots, list(legend_plot)))
+
 all_light_plots |>
     wrap_plots() |>
     quick_save(

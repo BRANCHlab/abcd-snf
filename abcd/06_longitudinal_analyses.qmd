@@ -41,8 +41,8 @@ fig_path <- path_maker(here(paste0("local-data/abcd/results/figures")))
 model_path <- path_maker(here(paste0("local-data/abcd/results/models")))
 proc_path <- path_maker(here(paste0("local-data/abcd/results/processed")))
 
-read <- function(path) {
-    return(read_csv(input_path(path)))
+import <- function(path) {
+    return(abcd_load(core_path(path)))
 }
 ```
 
@@ -862,19 +862,19 @@ for (x in 1:9) {
     high <- quantile_plot(adj_df_cat_annotated, adj_out_cols[[x]], all_out_adj, thresh, "high")
     pl[[x]] <- wrap_plots(list(low, high, prop[[1]], prop[[2]]))
     print(adj_out_cols[[x]])
-    ggsave(
-        plot = pl[[x]],
-        filename = fig_path(
-            paste0(
-                gsub("adj_", "", adj_out_cols[[x]]),
-                "_transition_plot.png"
-            ),
-            TRUE
-        ),
-        width = 7,
-        height = 4,
-        dpi = 150
-    )
+    #ggsave(
+    #    plot = pl[[x]],
+    #    filename = fig_path(
+    #        paste0(
+    #            gsub("adj_", "", adj_out_cols[[x]]),
+    #            "_transition_plot.png"
+    #        ),
+    #        TRUE
+    #    ),
+    #    width = 7,
+    #    height = 4,
+    #    dpi = 150
+    #)
 }
 p_df$"p_adj" <- p.adjust(p_df$p, method = "fdr")
 
@@ -1207,9 +1207,11 @@ plot_and_stat <- function(df, feature, imp = 1, mode = "low") {
 # p 12 is 0.008 i.e. < 0.01 (**) | OR of 12.8258 [1.396, 615.7036] (5/62 got worse in C1 vs. 1/161 in C2)
 # p 23 is 0.003 i.e. < 0.01 (**) | OR of 12.6518 [1.6662, 567.6938] (8/101 got worse in C3 vs. 1/161 in C2)
 social_plots <- plot_and_stat(merged_df, "cbcl_social", mode = "low")
+
 # p 12 is 0.0066 i.e. < 0.01 (**) | OR of 5.9488 [1.3749, 35.8701] (8/68 worse in C1, 3/153 worse in C2)
 # p 23 is 0.0163 i.e. < 0.05 (*) | OR of 4.7042 [1.1377, 27.6754] (9/97 worse in C1, 3/153 worse in C2)
 thought_plots <- plot_and_stat(merged_df, "cbcl_thought", mode = "low")
+
 my_sig <- function(comparisons, annotations, y_position) {
     geom_signif(
         comparisons = comparisons,
@@ -1238,6 +1240,7 @@ formatted_plot <- wrap_plots(
     list(social_plots_f, thought_plots_f),
     ncol = 1
 )
+
 ggsave(
     filename = fig_path("low_change_plot_clean.png", TRUE),
     plot = formatted_plot,
@@ -1282,6 +1285,7 @@ plot_change <- function(df, feature, sex_pval_df, mode = "high") {
     # formatting feature names
     pretty_feature <- gsub("cbcl_", "CBCL ", feature)
     category_name <- paste0(feature, "_cat_t0")
+    cat_name <- paste0(feature, "_cat")
     name_t0 <- paste0("adj_", feature, "_t0")
     name_t2 <- paste0("adj_", feature, "_t2")
     name <- paste0("adj_", feature)
@@ -1538,17 +1542,9 @@ low_data_i1 <- all_change_plots(mode = "low", dplyr::filter(merged_df, imputatio
 low_data_i1$"pairwise_p_df" |> dplyr::filter(p < 0.05)
 
 low_data_i1[[1]]
-
-
-
-
 ```
 
-
-
-
 ```{r}
-
 # among those who started high, % that improved
 plot_change2 <- function(df, feature, sex_pval_df, mode = "high") {
     # formatting feature names
@@ -1669,7 +1665,7 @@ plot_change2 <- function(df, feature, sex_pval_df, mode = "high") {
                 x = factor(t),
                 y = .data[[name]],
                 group = uid,
-                colour = diff_cat_bin
+                colour = "diff_cat_bin"
             )
         ) +
         geom_point(size = 3, position = pd, alpha = 0.5) +
@@ -1693,7 +1689,6 @@ plot_change2 <- function(df, feature, sex_pval_df, mode = "high") {
             values = vals,
             labels = labs
         )
-    browser()
     return(
         list(point_plot, prop_plot, p_df, pairwise_df)
     )
@@ -1728,7 +1723,6 @@ all_change_plots2 <- function(mode = "high", full_df) {
 }
 
 low_data_i1_v2 <- all_change_plots2(mode = "low", dplyr::filter(merged_df, imputation == 1))
-
 low_data_i2_v2 <- all_change_plots2(mode = "low", dplyr::filter(merged_df, imputation == 2))
 low_data_i3_v2 <- all_change_plots2(mode = "low", dplyr::filter(merged_df, imputation == 3))
 low_data_i4_v2 <- all_change_plots2(mode = "low", dplyr::filter(merged_df, imputation == 4))
@@ -1740,7 +1734,7 @@ low_data_i3_v2$"pairwise_p_df" |> dplyr::filter(p_adj_other < 0.05)
 low_data_i4_v2$"pairwise_p_df" |> dplyr::filter(p_adj_other < 0.05)
 low_data_i5_v2$"pairwise_p_df" |> dplyr::filter(p_adj_other < 0.05)
 
-low_data_i5_v2$"pl_pnt"[[1]]
+
 
 high_data_i1_v2 <- all_change_plots2(mode = "high", dplyr::filter(merged_df, imputation == 1))
 high_data_i2_v2 <- all_change_plots2(mode = "high", dplyr::filter(merged_df, imputation == 2))
@@ -1754,49 +1748,17 @@ high_data_i3_v2$"pairwise_p_df" |> dplyr::filter(p_adj < 0.05 | p_adj_other < 0.
 high_data_i4_v2$"pairwise_p_df" |> dplyr::filter(p_adj < 0.05 | p_adj_other < 0.05)
 high_data_i5_v2$"pairwise_p_df" |> dplyr::filter(p_adj < 0.05 | p_adj_other < 0.05)
 
-
 low_data_i1_v2$"pl_pnt"[[4]]
 low_data_i1_v2$"pl_bar"[[4]]
-
 ```
 
-
-
-
-
-
-
-
-
-
-
-
-
 ```{r}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 low_data_i1$"pl_pnt"[4]
-
 low_data_i1$"pl_bar"[4]
 
 low_data_i2 <- all_change_plots(mode = "low", dplyr::filter(merged_df, imputation == 2))
-
 low_data_i3 <- all_change_plots(mode = "low", dplyr::filter(merged_df, imputation == 3))
-
 low_data_i4 <- all_change_plots(mode = "low", dplyr::filter(merged_df, imputation == 4))
-
 low_data_i5 <- all_change_plots(mode = "low", dplyr::filter(merged_df, imputation == 5))
 
 high_data_i1 <- all_change_plots(mode = "high", dplyr::filter(merged_df, imputation == 1))
@@ -1815,7 +1777,6 @@ check_pairwise_df <- function(df) {
 }
 
 check_pairwise_df(low_data_i1$"pairwise_p_df")
-
 check_pairwise_df(high_data_i1$"pairwise_p_df")
 
 low_data_i1$"pl_pnt"[4]
@@ -1866,7 +1827,7 @@ high_data$"overall_p_df" |>
 
 
 ```{r}
-
+# 2026-12-06 find high_data
 names(high_data)
 
 pl_pnt <- high_data$"pl_pnt"
@@ -2050,9 +2011,6 @@ Let's consider being in the matched group vs. not being in the matched group as 
 Then I calculate the odds ratio and 95% CI of being in the mTBI sample based on being in the matched group.
 
 ```{r}
-
-
-
 # 2026-04-17 side analysis:
 matched_subs # 438
 non_matched_subs # 8169
@@ -2070,10 +2028,8 @@ prop.test(
 )
 
 # looks like the matched sample is at a higher risk of sustaining a concussion
-
-
-ph_p_otbi <- read("physical-health/ph_p_otbi.csv")
-abcd_y_lt <- read("abcd-general/abcd_y_lt.csv")
+ph_p_otbi <- import("physical-health/ph_p_otbi.csv")
+abcd_y_lt <- import("abcd-general/abcd_y_lt.csv")
 
 head_injury_info <- ph_p_otbi |>
     filter_subjects(c(matched_subs, non_matched_subs)) |>
@@ -2100,6 +2056,17 @@ matrix(c(26, 334, 377, 7777), nrow = 2, byrow = TRUE) |>
     as.table() |>
     fisher.test()
 ```
+
+	Fisher's Exact Test for Count Data
+
+data:  as.table(matrix(c(26, 334, 377, 7777), nrow = 2, byrow = TRUE))
+p-value = 0.03015
+alternative hypothesis: true odds ratio is not equal to 1
+95 percent confidence interval:
+ 1.019959 2.433153
+sample estimates:
+odds ratio
+  1.605704
 
 ```{r}
 
@@ -2137,11 +2104,9 @@ odds_ratio(
 
 No significant difference in the proportion of matched uninjured subjects to unmatched uninjured subjects that ended up in the longitudinal mTBI group (1.3% vs. 1.6%, uncorrected Chi-squared test p-value = 0.6565).
 
-NOTE FOR FUTURE: Could try checking any head injury, not just if they ended up in 
-
 ### Extra: Correlations with membership in longitudinal mTBI sample
 
-Now I'll double check to see if there were any attributes of subjects that were particularly closely associated with membership in the longitudinal mTBI sample.
+Double check to see if there were any attributes of subjects that were particularly closely associated with membership in the longitudinal mTBI sample.
 
 ```{r}
 long_mtbi_0_dl <- all_long_dls$"long_mtbi_0_dls"[[1]]
