@@ -342,6 +342,7 @@ mtbi_der_split_vec <- c(
     1550
 )
 saveRDS(mtbi_der_split_vec, proc_path("mtbi_split_vec.rds", TRUE))
+
 mtbi_der_split_vec <- readRDS(proc_path("2025_09_15_mtbi_split_vec.rds"))
 mtbi_der_ari_hm <- meta_cluster_heatmap(
     x = mtbi_der_ari,
@@ -381,6 +382,17 @@ save_heatmap(
     height = 900,
     res = 100
 )
+
+tiff("heatmap.tiff", width = 950/72, height = 900/72, units = "in", res = 300, compression = "lzw")
+
+tiff(
+    fig_path("mtbi_der_ari_hm.tiff", TRUE),
+    width = 9,
+    height = 8, units = "in", res = 300, compression = "lzw"
+)
+print(mtbi_der_ari_hm)
+dev.off()
+
 ```
 
 ```{r}
@@ -987,12 +999,22 @@ mtbi_top_man_rot <- mtbi_top_manhattan +
         axis.text.x = element_text(angle = 0)
     )
 
+mtbi_top_man_rot
+
 ggsave(
     plot = mtbi_top_man_rot,
     filename = fig_path("mtbi_top_manhattan_rot.png", TRUE),
     width = 8,
     height = 18,
     dpi = 120
+)
+
+ggsave(
+    plot = mtbi_top_man_rot,
+    filename = fig_path("mtbi_top_manhattan_rot.tiff", TRUE),
+    width = 8,
+    height = 18,
+    dpi = 300
 )
 
 mtbi_der_numerator <- mtbi_der_manhattan + theme(axis.title.x=element_blank(),
@@ -1567,6 +1589,7 @@ Variation with only the full plots:
 
 # Not necessarily in ranked order:
 activities_last_year_uniplot   <- uni_plot(dvf_plots, "activities_last_year",   "Programs Last\nYear (Quartile)")#; activities_last_year_plot; Sys.sleep(1)
+
 age_uniplot                    <- uni_plot(dvf_plots, "age",                    "Age") #; age_plot; Sys.sleep(1)
 brain_volume_uniplot           <- uni_plot(dvf_plots, "brain_volume",           "Brain Volume\n(mm³)", ylims = c(900000, 1650000)) #; brain_volume_plot; Sys.sleep(1)
 considerate_p_uniplot          <- uni_plot(dvf_plots, "considerate_p",          "Considerate\n(Parent Report)", c("No", "Yes")) #; considerate_p_plot ; Sys.sleep(1)
@@ -1813,6 +1836,9 @@ generalizing_uniplots <- lapply(
     }
 )
 
+generalizing_uniplots |>
+    wrap_plots()
+
 ggsave(
     fig_path("uniplots.png", TRUE),
     generalizing_uniplots_wrapped,
@@ -1906,6 +1932,9 @@ legend_plot <- ggplot(data.frame(x = 1, y = 1, lab = "Mean"),
 legend_plot
 
 wrap_plots(c(all_light_plots, list(legend_plot)))
+
+all_light_plots |>
+    wrap_plots()
 
 all_light_plots |>
     wrap_plots() |>

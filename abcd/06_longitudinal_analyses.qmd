@@ -420,7 +420,6 @@ lm_long_lrt_fit(mtbi_long_changes, "cbcl_anxdep")
 
 Cluster is never a significant feature in predicting longitudinal outcome given baseline outcome.
 
-
 ## Longitudinal trajectory check 1
 
 In this section, I first adjust CBCL values by age and sex, bin them according to their quantiles within the entire ABCD dataset, and then check to see how profiles based on those bins differ across the clusters.
@@ -852,6 +851,7 @@ check_cat <- function(df, feature, imp) {
     return(list(stayed_low_plot, stayed_high_plot, p_df))
 }
 
+
 p_df <- data.frame()
 pl <- list()
 for (x in 1:9) {
@@ -880,6 +880,8 @@ p_df$"p_adj" <- p.adjust(p_df$p, method = "fdr")
 
 p_df |>
     dplyr::arrange(p)
+
+p_df
 
 saveRDS(p_df, proc_path("outcome_transition_pvals.rds", TRUE))
 saveRDS(pl, proc_path("outcome_transition_plots.rds", TRUE))
@@ -1089,6 +1091,11 @@ for (ft in outcome_fts) {
 all_p_vals_high$"p_adj" <- p.adjust(all_p_vals_high$"p", method = "fdr")
 
 # checking people who start low and enter high or remain low
+
+mdf1 <- merged_df |> dplyr::filter(imputation == 1)
+
+mdf1
+
 all_p_vals <- data.frame()
 for (ft in outcome_fts) {
     ftname <- paste0(ft, "_cat_t0")
@@ -1101,20 +1108,22 @@ for (ft in outcome_fts) {
     p <- fisher.test(p)
     p <- p$p
     all_p_vals <- rbind(all_p_vals, data.frame(feature = ft, p = p))
-    #if (p < 0.05) {
-    #    print(ftname)
-    #    merged_df |>
-    #        dplyr::filter(imputation == 1) |>
-    #        dplyr::select(all_of(ftname), cluster_t0) |>
-    #        dplyr::filter(.data[[ftname]] %in% c("low_high", "low_low")) |>
-    #        table() |>
-    #        prop.table() |>
-    #        print()
-    #}
 }
 all_p_vals$"p_adj" <- p.adjust(all_p_vals$p, method = "fdr")
+all_p_vals |> dplyr::arrange(p_adj)
 all_p_vals |> dplyr::filter(p_adj < 0.05)
 ```
+
+          feature           p      p_adj
+1     cbcl_social 0.002676173 0.02408556
+2    cbcl_thought 0.006964790 0.03134156
+3    cbcl_somatic 0.035943006 0.10782902
+4  cbcl_rulebreak 0.178198209 0.40094597
+5  cbcl_attention 0.436433458 0.76431681
+6 cbcl_aggressive 0.509544543 0.76431681
+7       sds_sleep 0.661226243 0.85014803
+8     cbcl_anxdep 1.000000000 1.00000000
+9    cbcl_withdep 1.000000000 1.00000000
 
 CBCL social (p = 0.02) and thought problems (p = 0.03) have significant p values.
 CBCL somatic was significant prior to multiple comparisons corrections.
@@ -1201,16 +1210,79 @@ plot_and_stat <- function(df, feature, imp = 1, mode = "low") {
             labels = labs
         ) +
         theme(text = element_text(size = 16))
-    return(list(point_plot, prop_plot))
+    trans_prob_12 <- data.frame(tab_12) |>
+        dplyr::group_by(cluster = Var2) |>
+        dplyr::summarise(
+            transition_type = "low to high",
+            number_transitioned = Freq[Var1 == "low_high"],
+            total_number = sum(Freq),
+            probability = number_transitioned / total_number * 100,
+            ci_lo = binom.test(number_transitioned, total_number)$conf.int[1] * 100,
+            ci_hi = binom.test(number_transitioned, total_number)$conf.int[2] * 100
+        ) |>
+        data.frame()
+    trans_prob_13 <- data.frame(tab_13) |>
+        dplyr::group_by(cluster = Var2) |>
+        dplyr::summarise(
+            transition_type = "low to high",
+            number_transitioned = Freq[Var1 == "low_high"],
+            total_number = sum(Freq),
+            probability = number_transitioned / total_number * 100,
+            ci_lo = binom.test(number_transitioned, total_number)$conf.int[1] * 100,
+            ci_hi = binom.test(number_transitioned, total_number)$conf.int[2] * 100
+        ) |>
+        data.frame()
+    trans_prob_23 <- data.frame(tab_23) |>
+        dplyr::group_by(cluster = Var2) |>
+        dplyr::summarise(
+            transition_type = "low to high",
+            number_transitioned = Freq[Var1 == "low_high"],
+            total_number = sum(Freq),
+            probability = number_transitioned / total_number * 100,
+            ci_lo = binom.test(number_transitioned, total_number)$conf.int[1] * 100,
+            ci_hi = binom.test(number_transitioned, total_number)$conf.int[2] * 100
+        ) |>
+        data.frame()
+    trans_prob_df <- do.call("rbind", list(trans_prob_12, trans_prob_13, trans_prob_23)) |>
+        dplyr::mutate(
+            "Transition Probability" = paste0(
+                round(probability, 2),
+                " [",
+                round(ci_lo, 2),
+                ", ",
+                round(ci_hi, 2),
+                "]"
+            ),
+            .keep = "unused"
+        ) |>
+        dplyr::rename(
+            "Transitioned" = "number_transitioned",
+            "Total" = "total_number",
+            "Cluster" = "cluster"
+        ) |>
+        dplyr::select(-transition_type) |>
+        unique()
+    print(trans_prob_df)
+    return(list(point_plot, prop_plot, trans_prob_df))
 }
 
 # p 12 is 0.008 i.e. < 0.01 (**) | OR of 12.8258 [1.396, 615.7036] (5/62 got worse in C1 vs. 1/161 in C2)
 # p 23 is 0.003 i.e. < 0.01 (**) | OR of 12.6518 [1.6662, 567.6938] (8/101 got worse in C3 vs. 1/161 in C2)
 social_plots <- plot_and_stat(merged_df, "cbcl_social", mode = "low")
 
+#Cluster Transitioned Total Transition Probability
+#      1            5    67     7.46 [2.47, 16.56]
+#      2            1   162      0.62 [0.02, 3.39]
+#      3            8   109     7.34 [3.22, 13.95]
+
 # p 12 is 0.0066 i.e. < 0.01 (**) | OR of 5.9488 [1.3749, 35.8701] (8/68 worse in C1, 3/153 worse in C2)
 # p 23 is 0.0163 i.e. < 0.05 (*) | OR of 4.7042 [1.1377, 27.6754] (9/97 worse in C1, 3/153 worse in C2)
 thought_plots <- plot_and_stat(merged_df, "cbcl_thought", mode = "low")
+
+#Cluster Transitioned Total Transition Probability
+#      1            8    76    10.53 [4.66, 19.69]
+#      2            3   156       1.92 [0.4, 5.52]
+#      3            9   106     8.49 [3.96, 15.51]
 
 my_sig <- function(comparisons, annotations, y_position) {
     geom_signif(
@@ -1241,11 +1313,21 @@ formatted_plot <- wrap_plots(
     ncol = 1
 )
 
+formatted_plot
+
 ggsave(
     filename = fig_path("low_change_plot_clean.png", TRUE),
     plot = formatted_plot,
     height = 7,
     width = 11
+)
+
+ggsave(
+    filename = fig_path("low_change_plot_clean.tiff", TRUE),
+    plot = formatted_plot,
+    height = 7,
+    width = 11,
+    dpi = 300
 )
 ```
 
